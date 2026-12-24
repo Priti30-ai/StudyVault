@@ -39,15 +39,15 @@ StudyVault incorporates automated regression tests covering API routing, authent
 - **Command**: `npm run build` (executed in `frontend/` directory using Vite)
 - **Result Summary**:
   ```
-  vite v5.4.21 building for production...
+  vite v7.3.8 building client environment for production...
   transforming...
-  ✓ 1603 modules transformed.
+  ✓ 1599 modules transformed.
   rendering chunks...
   computing gzip size...
   dist/index.html                   1.01 kB │ gzip:  0.56 kB
-  dist/assets/index-BUcBHTSG.css    9.53 kB │ gzip:  2.77 kB
-  dist/assets/index-CCNV6eX5.js   210.33 kB │ gzip: 60.90 kB
-  ✓ built in 3m 49s
+  dist/assets/index-FJJ1nCgz.css    9.51 kB │ gzip:  2.76 kB
+  dist/assets/index-BjmRXFsa.js   204.15 kB │ gzip: 61.15 kB
+  ✓ built in 2.07s
   ```
 - **Status**: **Zero Errors, Zero Warnings**.
 

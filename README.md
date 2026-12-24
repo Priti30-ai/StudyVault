@@ -28,7 +28,7 @@ The demo runs on a free-tier EC2 instance and a free DuckDNS subdomain. If it ha
 
 | Layer | What is used |
 | --- | --- |
-| Frontend | React 18, Vite 5, Lucide icons, plain CSS |
+| Frontend | React 18, Vite 7, Lucide icons, plain CSS |
 | Backend | Node.js 20, Express 4, Multer, Helmet, Morgan, express-rate-limit |
 | Database | MongoDB Atlas (Mongoose ODM) |
 | File storage | Amazon S3 (`studyvault-priti-documents-2026`, `ap-southeast-2`) |
@@ -93,7 +93,7 @@ StudyVault/
 
 ## Running locally
 
-You need Node.js 20+, npm 10+ and a MongoDB instance (local or Atlas). You do not need real AWS credentials just to click around the UI — see the note on mock mode below.
+You need Node.js 20.19+ (or 22.12+), npm 10+ and a MongoDB instance (local or Atlas). You do not need real AWS credentials just to click around the UI — see the note on mock mode below.
 
 ### 1. Backend
 

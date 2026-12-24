@@ -38,7 +38,7 @@ graph TD
 ## 3. Component Responsibilities
 
 ### 3.1 Client Layer (Frontend SPA)
-- **Framework**: React 18 + Vite 5 + Lucide Icons.
+- **Framework**: React 18 + Vite 7 + Lucide Icons.
 - **Styling**: Curated dark-mode design system with responsive layouts and accessible form controls.
 - **State Management**:
   - `AuthContext`: Manages JWT authentication state, token persistence in `localStorage`, and session validation on page refresh via `GET /api/auth/me`.
