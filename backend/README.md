@@ -79,7 +79,7 @@ Configurable variables:
 | `MONGODB_URI` | MongoDB connection string (Local or MongoDB Atlas) | `mongodb+srv://<user>:<password>@cluster0.mongodb.net/studyvault?retryWrites=true&w=majority` |
 | `JWT_SECRET` | Strong secret key for signing JSON Web Tokens | `your_secure_random_jwt_secret_key` |
 | `JWT_EXPIRES_IN`| Token lifespan / expiry duration | `7d` |
-| `AWS_REGION` | AWS region where the S3 bucket is hosted | `ap-south-1` |
+| `AWS_REGION` | AWS region where the S3 bucket is hosted | `ap-southeast-2` |
 | `AWS_ACCESS_KEY_ID` | IAM User access key ID | `AKIAIOSFODNN7EXAMPLE` |
 | `AWS_SECRET_ACCESS_KEY` | IAM User secret access key | `wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY` |
 | `AWS_S3_BUCKET` | Name of the private S3 bucket | `studyvault-bucket-name` |
@@ -93,7 +93,7 @@ Configurable variables:
 
 ### S3 Bucket Configuration
 1. Open the [AWS Management Console](https://console.aws.amazon.com/s3/).
-2. Create an S3 Bucket in your desired region (e.g., `ap-south-1`).
+2. Create an S3 Bucket in your desired region (e.g., `ap-southeast-2`).
 3. **Block Public Access**: Set to **ON** (Enable all 4 public access block settings).
 4. **Bucket Encryption**: Enable SSE-S3 (Server-Side Encryption with Amazon S3 managed keys).
 5. **Object Ownership**: Set to **Bucket owner enforced** (ACLs disabled).
@@ -103,7 +103,7 @@ Attach a policy restricting operations to the StudyVault bucket:
 ```json
 {
   "Version": "2012-10-17",
-  "Part": "StudyVaultS3Policy",
+  "Sid": "StudyVaultS3Policy",
   "Statement": [
     {
       "Effect": "Allow",
@@ -214,7 +214,7 @@ npm test
 * **Method**: `POST /api/documents`
 * **Access**: Private (`Authorization: Bearer <token>`)
 * **Content-Type**: `multipart/form-data`
-* **Supported File Types**: `.pdf`, `.doc`, `.docx`, `.ppt`, `.pptx`, `.jpg`, `.jpeg`, `.png`
+* **Supported File Types**: `.pdf`, `.doc`, `.docx`, `.ppt`, `.pptx`, `.txt`, `.jpg`, `.jpeg`, `.png`
 * **Maximum File Size**: 10 MB
 * **Form Fields**:
   * `file`: Binary file (required)
@@ -258,7 +258,7 @@ npm test
     "success": true,
     "message": "Download URL generated successfully",
     "data": {
-      "downloadUrl": "https://studyvault-bucket.s3.ap-south-1.amazonaws.com/users/...?...X-Amz-Signature=...",
+      "downloadUrl": "https://studyvault-bucket.s3.ap-southeast-2.amazonaws.com/users/...?...X-Amz-Signature=...",
       "expiresIn": 300
     }
   }
@@ -451,7 +451,7 @@ StudyVault implements production-grade backend hardening across all layers:
 * **Anti-Enumeration Responses**: Authentication failures on login return identical generic 401 messages (`"Invalid email or password"`) for non-existent emails and wrong passwords alike.
 * **Zero Credential Exposure**: `password` and `passwordHash` are never projected or returned in any API response or database query result.
 * **Bcrypt Salt Rounds**: Passwords are hashed with bcrypt (salt rounds = 10) prior to storage.
-* **Brute-Force Rate Limiting**: Dedicated rate limiter restricts `/api/auth/register` and `/api/auth/login` to 20 attempts per 15 minutes per IP.
+* **Brute-Force Rate Limiting**: Dedicated rate limiter restricts `/api/auth/register` and `/api/auth/login` to 15 attempts per 15 minutes per IP.
 
 ### JWT Security & Algorithm Enforcement
 * **Algorithm Pinning**: Token generation and verification are strictly pinned to HMAC-SHA256 (`HS256`). Algorithm confusion attacks (e.g. `none` or asymmetric public key substitution) are rejected automatically.
@@ -469,7 +469,7 @@ StudyVault implements production-grade backend hardening across all layers:
 * **Temporary Presigned URLs**: File downloads use temporary presigned URLs expiring in 300 seconds. Clients never possess AWS credentials or direct S3 access.
 * **Path Traversal Resistance**: Uploaded file names are sanitized with `path.basename()` to strip any directory traversal attempts (`../../evil`).
 * **S3 Key Generation**: S3 keys follow `users/{userId}/{uuid}.{ext}` where file extensions are strictly sanitized (`.replace(/[^a-z0-9.]/g, '')`), preventing bucket path escape.
-* **MIME & Extension Whitelist**: Strict dual validation against 7 allowed extensions and MIME types. Max file size capped at 10 MB.
+* **MIME & Extension Whitelist**: Strict dual validation against 9 allowed extensions and MIME types. Max file size capped at 10 MB.
 * **Malformed Request Handling**: Null bytes, invalid multipart headers, and oversized files are rejected cleanly with `400 Bad Request`.
 
 ### HTTP Security Headers & CORS
