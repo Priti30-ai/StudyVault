@@ -10,7 +10,7 @@
 | **3:30 - 4:30** | **S3 Download via Presigned URL** | Click the "Download" button on the document card. Show browser download starting. | **Security Highlight**: Explain that the S3 bucket is completely private (Block Public Access ON). The backend generates a temporary presigned URL valid for only 5 minutes (300 seconds), preventing hotlinking or unauthorized sharing. |
 | **4:30 - 5:30** | **Search, Filtering, Edit & Audit Trail** | Search by subject, filter by category, edit document title, and star as favorite. Navigate to "Activity Log". | Show real-time analytical dashboard metrics and chronological audit trail logging every action (`UPLOAD`, `DOWNLOAD`, `UPDATE`, `FAVORITE`). |
 | **5:30 - 6:30** | **Safe Deletion & S3 Cleanup** | Delete the document and confirm prompt. Check Activity log for `DELETE` event. | Explain transactional cleanup: deleting the document removes the binary object from AWS S3 first, then deletes metadata from MongoDB to prevent orphaned storage costs. |
-| **6:30 - 7:00** | **Q&A & Cloud Architecture Recap** | Show the Mermaid architecture diagram and EC2 container status. | Highlight: Nginx TLS reverse proxy, IAM Least Privilege, multi-tenant IDOR isolation, and 99/99 automated test coverage. |
+| **6:30 - 7:00** | **Q&A & Cloud Architecture Recap** | Show the Mermaid architecture diagram and EC2 container status. | Highlight: Nginx TLS reverse proxy, IAM Least Privilege, multi-tenant IDOR isolation, and 100/100 automated test coverage. |
 
 ---
 
@@ -22,7 +22,7 @@
 4. **Activity & Audit Log**: Chronological list of user events with timestamp badges and action pills.
 5. **AWS Console S3 Bucket**: View of `studyvault-priti-documents-2026` showing partitioned key paths (`users/{userId}/{uuid}.pdf`) and private bucket settings.
 6. **AWS EC2 Running Containers**: Terminal screenshot of `docker-compose ps` showing `studyvault-frontend` (Nginx) and `studyvault-backend` (Node.js) healthy.
-7. **Automated Test Results**: Terminal screenshot showing 99/99 passing backend tests across 34 suites.
+7. **Automated Test Results**: Terminal screenshot showing 100/100 passing backend tests across 34 suites.
 
 ---
 
