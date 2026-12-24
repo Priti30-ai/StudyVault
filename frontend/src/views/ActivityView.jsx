@@ -2,11 +2,11 @@ import React, { useState, useEffect, useCallback } from 'react';
 import api from '../api/client.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { formatDate, getActionColor } from '../utils/formatters.js';
-import { History, Filter, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
+import { History, Filter, ChevronLeft, ChevronRight, Clock, ArrowLeft, RefreshCw } from 'lucide-react';
 
 const ACTIONS = ['ALL', 'UPLOAD', 'DOWNLOAD', 'UPDATE', 'DELETE', 'FAVORITE', 'UNFAVORITE'];
 
-export const ActivityView = () => {
+export const ActivityView = ({ onBack, backLabel = 'Back to Dashboard' }) => {
   const { showToast } = useToast();
   const [activities, setActivities] = useState([]);
   const [selectedAction, setSelectedAction] = useState('ALL');
@@ -42,14 +42,32 @@ export const ActivityView = () => {
 
   return (
     <div>
+      {onBack && (
+        <button type="button" className="back-btn" onClick={onBack}>
+          <ArrowLeft size={14} />
+          <span>{backLabel}</span>
+        </button>
+      )}
+
       {/* View Header */}
-      <div style={{ marginBottom: '1.75rem' }}>
-        <h1 style={{ fontSize: '1.75rem', fontWeight: 800, letterSpacing: '-0.03em' }}>
-          Activity & Audit Log
-        </h1>
-        <p style={{ color: '#94a3b8', fontSize: '0.9rem', marginTop: '0.25rem' }}>
-          Real-time tracking of file uploads, S3 downloads, metadata updates, and deletions
-        </p>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
+        <div>
+          <h1 style={{ fontSize: '1.75rem', fontWeight: 800, letterSpacing: '-0.03em' }}>
+            Activity & Audit Log
+          </h1>
+          <p style={{ color: '#94a3b8', fontSize: '0.9rem', marginTop: '0.25rem' }}>
+            Real-time tracking of file uploads, S3 downloads, metadata updates, and deletions
+          </p>
+        </div>
+        <button
+          className="btn btn-secondary"
+          onClick={() => fetchActivities(pagination.page)}
+          disabled={loading}
+          style={{ padding: '0.5rem 0.9rem', fontSize: '0.85rem' }}
+        >
+          <RefreshCw size={15} className={loading ? 'spin-icon' : ''} />
+          <span>Refresh</span>
+        </button>
       </div>
 
       {/* Action Filter Pills */}
@@ -86,15 +104,7 @@ export const ActivityView = () => {
       {/* Activity Table */}
       {loading ? (
         <div style={{ textAlign: 'center', padding: '4rem 0' }}>
-          <div style={{
-            width: '36px',
-            height: '36px',
-            border: '3px solid rgba(99, 102, 241, 0.2)',
-            borderTopColor: '#6366f1',
-            borderRadius: '50%',
-            animation: 'spin 1s linear infinite',
-            margin: '0 auto 1rem auto'
-          }} />
+          <div className="spinner" />
           <p style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Loading activity logs...</p>
         </div>
       ) : activities.length === 0 ? (
@@ -107,7 +117,7 @@ export const ActivityView = () => {
         </div>
       ) : (
         <div className="card" style={{ padding: 0, overflowX: 'auto', marginBottom: '2rem' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
+          <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border-subtle)', background: 'rgba(15, 23, 42, 0.6)', color: '#94a3b8' }}>
                 <th style={{ padding: '0.85rem 1.25rem' }}>Action</th>

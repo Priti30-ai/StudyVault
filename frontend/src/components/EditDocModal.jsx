@@ -31,8 +31,18 @@ export const EditDocModal = ({ isOpen, document, onClose, onUpdated }) => {
       setSemester(document.semester || 'Sem 1');
       setCategory(document.category || 'Notes');
       setTags(Array.isArray(document.tags) ? document.tags.join(', ') : '');
+      setError('');
     }
   }, [document]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && !saving) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, saving, onClose]);
 
   if (!isOpen || !document) return null;
 
@@ -72,7 +82,7 @@ export const EditDocModal = ({ isOpen, document, onClose, onUpdated }) => {
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div className="modal-overlay" onClick={() => !saving && onClose()}>
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div>

@@ -15,7 +15,9 @@ import {
   ChevronRight,
   LayoutGrid,
   List,
-  Tag
+  Tag,
+  ArrowLeft,
+  RotateCcw
 } from 'lucide-react';
 
 const CATEGORIES = [
@@ -31,7 +33,7 @@ const CATEGORIES = [
 
 const SEMESTERS = ['All Semesters', 'Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6', 'Sem 7', 'Sem 8'];
 
-export const DocumentsView = ({ onOpenUpload, onOpenEdit, refreshKey = 0 }) => {
+export const DocumentsView = ({ onOpenUpload, onOpenEdit, onBack, backLabel = 'Back to Dashboard', initialFilter = null, refreshKey = 0 }) => {
   const { showToast } = useToast();
 
   const [documents, setDocuments] = useState([]);
@@ -42,11 +44,25 @@ export const DocumentsView = ({ onOpenUpload, onOpenEdit, refreshKey = 0 }) => {
   const lastRefreshKeyRef = useRef(refreshKey);
 
   // Filters
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All Categories');
-  const [selectedSemester, setSelectedSemester] = useState('All Semesters');
-  const [favoriteOnly, setFavoriteOnly] = useState(false);
+  const [searchTerm, setSearchTerm] = useState(initialFilter?.search || '');
+  const [selectedCategory, setSelectedCategory] = useState(initialFilter?.category || 'All Categories');
+  const [selectedSemester, setSelectedSemester] = useState(initialFilter?.semester || 'All Semesters');
+  const [favoriteOnly, setFavoriteOnly] = useState(Boolean(initialFilter?.favorite));
   const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'list'
+
+  const hasActiveFilters = Boolean(
+    searchTerm.trim() ||
+    selectedCategory !== 'All Categories' ||
+    selectedSemester !== 'All Semesters' ||
+    favoriteOnly
+  );
+
+  const handleClearFilters = () => {
+    setSearchTerm('');
+    setSelectedCategory('All Categories');
+    setSelectedSemester('All Semesters');
+    setFavoriteOnly(false);
+  };
 
   const fetchDocuments = useCallback(async (page = 1) => {
     try {
@@ -146,6 +162,13 @@ export const DocumentsView = ({ onOpenUpload, onOpenEdit, refreshKey = 0 }) => {
 
   return (
     <div>
+      {onBack && (
+        <button type="button" className="back-btn" onClick={onBack}>
+          <ArrowLeft size={14} />
+          <span>{backLabel}</span>
+        </button>
+      )}
+
       {/* View Header */}
       <div style={{
         display: 'flex',
@@ -180,7 +203,7 @@ export const DocumentsView = ({ onOpenUpload, onOpenEdit, refreshKey = 0 }) => {
         }}>
           {/* Search Input */}
           <div style={{ position: 'relative', flex: '1 1 260px' }}>
-            <Search size={16} color="#64748b" style={{ position: 'absolute', left: '12px', top: '12px' }} />
+            <Search size={16} color="#64748b" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
             <input
               type="text"
               className="form-input"
@@ -227,6 +250,18 @@ export const DocumentsView = ({ onOpenUpload, onOpenEdit, refreshKey = 0 }) => {
             <span>Starred</span>
           </button>
 
+          {hasActiveFilters && (
+            <button
+              className="btn btn-secondary"
+              onClick={handleClearFilters}
+              style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.6rem 0.85rem', fontSize: '0.825rem' }}
+              title="Clear all filters"
+            >
+              <RotateCcw size={14} />
+              <span>Clear</span>
+            </button>
+          )}
+
           {/* View Toggle */}
           <div style={{ display: 'flex', gap: '0.35rem', background: '#0b1329', padding: '0.2rem', borderRadius: '8px' }}>
             <button
@@ -262,15 +297,7 @@ export const DocumentsView = ({ onOpenUpload, onOpenEdit, refreshKey = 0 }) => {
       {/* Documents Grid / List */}
       {loading ? (
         <div style={{ textAlign: 'center', padding: '4rem 0' }}>
-          <div style={{
-            width: '36px',
-            height: '36px',
-            border: '3px solid rgba(99, 102, 241, 0.2)',
-            borderTopColor: '#6366f1',
-            borderRadius: '50%',
-            animation: 'spin 1s linear infinite',
-            margin: '0 auto 1rem auto'
-          }} />
+          <div className="spinner" />
           <p style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Loading documents from MongoDB Atlas...</p>
         </div>
       ) : documents.length === 0 ? (
@@ -278,14 +305,22 @@ export const DocumentsView = ({ onOpenUpload, onOpenEdit, refreshKey = 0 }) => {
           <FileText size={48} color="#6366f1" style={{ margin: '0 auto 1rem auto', opacity: 0.6 }} />
           <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.5rem' }}>No Documents Found</h3>
           <p style={{ color: '#94a3b8', fontSize: '0.9rem', maxWidth: '420px', margin: '0 auto 1.5rem auto' }}>
-            {searchTerm || selectedCategory !== 'All Categories' || favoriteOnly
+            {hasActiveFilters
               ? 'No documents matched your filters. Try clearing your search query or category filter.'
               : 'You have not uploaded any study materials yet. Upload your first document to secure it in AWS S3.'}
           </p>
-          <button className="btn btn-primary" onClick={onOpenUpload}>
-            <UploadCloud size={16} />
-            <span>Upload Document Now</span>
-          </button>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            {hasActiveFilters && (
+              <button className="btn btn-secondary" onClick={handleClearFilters}>
+                <RotateCcw size={15} />
+                <span>Clear Filters</span>
+              </button>
+            )}
+            <button className="btn btn-primary" onClick={onOpenUpload}>
+              <UploadCloud size={16} />
+              <span>Upload Document Now</span>
+            </button>
+          </div>
         </div>
       ) : viewMode === 'grid' ? (
         <div style={{
@@ -411,7 +446,7 @@ export const DocumentsView = ({ onOpenUpload, onOpenEdit, refreshKey = 0 }) => {
       ) : (
         /* List View */
         <div className="card" style={{ padding: 0, overflowX: 'auto', marginBottom: '2rem' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
+          <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border-subtle)', background: 'rgba(15, 23, 42, 0.6)', color: '#94a3b8' }}>
                 <th style={{ padding: '0.85rem 1rem' }}>Document</th>

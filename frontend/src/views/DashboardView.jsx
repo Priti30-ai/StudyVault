@@ -16,7 +16,7 @@ import {
   Tag
 } from 'lucide-react';
 
-export const DashboardView = ({ onOpenUpload, onNavigateToDocs, onNavigateToActivity }) => {
+export const DashboardView = ({ onOpenUpload, onNavigateToDocs, onNavigateToActivity, refreshKey = 0 }) => {
   const { showToast } = useToast();
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -38,7 +38,7 @@ export const DashboardView = ({ onOpenUpload, onNavigateToDocs, onNavigateToActi
 
   useEffect(() => {
     fetchStats();
-  }, []);
+  }, [refreshKey]);
 
   const handleDownload = async (docId, fileName) => {
     try {
@@ -93,17 +93,8 @@ export const DashboardView = ({ onOpenUpload, onNavigateToDocs, onNavigateToActi
   if (loading) {
     return (
       <div style={{ textAlign: 'center', padding: '5rem 0' }}>
-        <div style={{
-          width: '40px',
-          height: '40px',
-          border: '3px solid rgba(99, 102, 241, 0.2)',
-          borderTopColor: '#6366f1',
-          borderRadius: '50%',
-          animation: 'spin 1s linear infinite',
-          margin: '0 auto 1.5rem auto'
-        }} />
+        <div className="spinner" style={{ width: '40px', height: '40px' }} />
         <p style={{ color: '#94a3b8', fontSize: '0.95rem' }}>Loading StudyVault cloud metrics from EC2...</p>
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       </div>
     );
   }
@@ -192,7 +183,12 @@ export const DashboardView = ({ onOpenUpload, onNavigateToDocs, onNavigateToActi
                   ? Math.round((cat.count / overview.totalDocuments) * 100)
                   : 0;
                 return (
-                  <div key={cat.category}>
+                  <div
+                    key={cat.category}
+                    onClick={() => onNavigateToDocs({ category: cat.category })}
+                    title={`View ${cat.category} documents`}
+                    style={{ cursor: 'pointer' }}
+                  >
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.35rem' }}>
                       <span className={getCategoryBadgeClass(cat.category)}>{cat.category}</span>
                       <span style={{ fontWeight: 600 }}>{cat.count} doc{cat.count > 1 ? 's' : ''} ({percent}%)</span>
@@ -226,8 +222,12 @@ export const DashboardView = ({ onOpenUpload, onNavigateToDocs, onNavigateToActi
           ) : (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
               {bySubject.map((sub) => (
-                <div
+                <button
                   key={sub.subject}
+                  type="button"
+                  className="clickable-chip"
+                  onClick={() => onNavigateToDocs({ search: sub.subject })}
+                  title={`Filter documents by ${sub.subject}`}
                   style={{
                     padding: '0.45rem 0.85rem',
                     background: 'rgba(30, 41, 59, 0.7)',
@@ -236,7 +236,8 @@ export const DashboardView = ({ onOpenUpload, onNavigateToDocs, onNavigateToActi
                     fontSize: '0.85rem',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '0.5rem'
+                    gap: '0.5rem',
+                    color: 'inherit'
                   }}
                 >
                   <Tag size={13} color="#818cf8" />
@@ -250,7 +251,7 @@ export const DashboardView = ({ onOpenUpload, onNavigateToDocs, onNavigateToActi
                   }}>
                     {sub.count}
                   </span>
-                </div>
+                </button>
               ))}
             </div>
           )}
@@ -276,7 +277,7 @@ export const DashboardView = ({ onOpenUpload, onNavigateToDocs, onNavigateToActi
       </div>
 
       {/* Recent Documents & Activity Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(450px, 1fr))', gap: '1.5rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 400px), 1fr))', gap: '1.5rem' }}>
         {/* Recent Documents */}
         <div className="card">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>

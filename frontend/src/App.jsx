@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
 import Navbar from './components/Navbar.jsx';
@@ -20,9 +20,18 @@ import {
   Cloud
 } from 'lucide-react';
 
+const VALID_TABS = ['dashboard', 'documents', 'activity'];
+
+const getTabFromHash = () => {
+  const hash = (window.location.hash || '').replace(/^#\/?/, '').toLowerCase();
+  return VALID_TABS.includes(hash) ? hash : 'dashboard';
+};
+
 const MainContent = () => {
   const { isAuthenticated, isLoading } = useAuth();
-  const [currentTab, setCurrentTab] = useState('dashboard'); // 'dashboard', 'documents', 'activity'
+  const [currentTab, setCurrentTab] = useState(getTabFromHash);
+  const [tabHistory, setTabHistory] = useState([]);
+  const [docsFilter, setDocsFilter] = useState(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [editingDoc, setEditingDoc] = useState(null);
@@ -30,19 +39,84 @@ const MainContent = () => {
 
   const refreshDocuments = () => setDocsRefreshKey((key) => key + 1);
 
+  // Navigate to a tab and record it in both React history and browser history
+  const navigateToTab = useCallback((nextTab, options = {}) => {
+    const target = VALID_TABS.includes(nextTab) ? nextTab : 'dashboard';
+    if (options.filter !== undefined) {
+      setDocsFilter(options.filter);
+    } else if (target !== 'documents') {
+      setDocsFilter(null);
+    }
+
+    setCurrentTab((prev) => {
+      if (prev === target) return prev;
+      setTabHistory((hist) => [...hist.slice(-10), prev]);
+      const targetHash = `#${target}`;
+      if (window.location.hash !== targetHash) {
+        window.history.pushState({ tab: target }, '', targetHash);
+      }
+      return target;
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  // Go back to previous section, or fallback to dashboard
+  const handleGoBack = useCallback(() => {
+    setDocsFilter(null);
+    if (tabHistory.length > 0) {
+      const previous = tabHistory[tabHistory.length - 1];
+      setTabHistory((hist) => hist.slice(0, -1));
+      setCurrentTab(previous);
+      window.history.replaceState({ tab: previous }, '', `#${previous}`);
+    } else {
+      setCurrentTab('dashboard');
+      window.history.replaceState({ tab: 'dashboard' }, '', '#dashboard');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [tabHistory]);
+
+  // Keep browser Back/Forward buttons synced with section tabs
+  useEffect(() => {
+    if (!window.location.hash) {
+      window.history.replaceState({ tab: currentTab }, '', `#${currentTab}`);
+    }
+    const handlePopState = () => {
+      const next = getTabFromHash();
+      setCurrentTab(next);
+      setDocsFilter(null);
+    };
+    window.addEventListener('popstate', handlePopState);
+    window.addEventListener('hashchange', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('hashchange', handlePopState);
+    };
+  }, []);
+
+  // Reset to dashboard cleanly on sign out
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      setCurrentTab('dashboard');
+      setTabHistory([]);
+      setDocsFilter(null);
+      if (window.location.hash && window.location.hash !== '#dashboard') {
+        window.history.replaceState({ tab: 'dashboard' }, '', '#dashboard');
+      }
+    }
+  }, [isAuthenticated, isLoading]);
+
+  const previousTab = tabHistory.length > 0 ? tabHistory[tabHistory.length - 1] : 'dashboard';
+  const backLabel = previousTab === 'documents'
+    ? 'Back to Documents'
+    : previousTab === 'activity'
+      ? 'Back to Activity'
+      : 'Back to Dashboard';
+
   if (isLoading) {
     return (
       <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ textAlign: 'center' }}>
-          <div style={{
-            width: '44px',
-            height: '44px',
-            border: '3px solid rgba(99, 102, 241, 0.2)',
-            borderTopColor: '#6366f1',
-            borderRadius: '50%',
-            animation: 'spin 1s linear infinite',
-            margin: '0 auto 1.25rem auto'
-          }} />
+          <div className="spinner" style={{ width: '44px', height: '44px' }} />
           <h3 style={{ fontSize: '1.1rem', fontWeight: 700 }}>StudyVault</h3>
           <p style={{ color: '#94a3b8', fontSize: '0.85rem', marginTop: '0.25rem' }}>
             Authenticating with AWS EC2...
@@ -56,32 +130,39 @@ const MainContent = () => {
     <div className="app-container">
       <Navbar
         currentTab={currentTab}
-        setCurrentTab={setCurrentTab}
+        setCurrentTab={(tab) => navigateToTab(tab, { filter: tab === 'documents' ? null : undefined })}
         onOpenUpload={() => setIsUploadOpen(true)}
         onOpenAuth={() => setIsAuthOpen(true)}
       />
 
       <main className="content-wrapper">
         {isAuthenticated ? (
-          <>
+          <div key={currentTab} className="view-enter">
             {currentTab === 'dashboard' && (
               <DashboardView
+                refreshKey={docsRefreshKey}
                 onOpenUpload={() => setIsUploadOpen(true)}
-                onNavigateToDocs={() => setCurrentTab('documents')}
-                onNavigateToActivity={() => setCurrentTab('activity')}
+                onNavigateToDocs={(filter = null) => navigateToTab('documents', { filter })}
+                onNavigateToActivity={() => navigateToTab('activity')}
               />
             )}
             {currentTab === 'documents' && (
               <DocumentsView
                 refreshKey={docsRefreshKey}
+                initialFilter={docsFilter}
+                onBack={handleGoBack}
+                backLabel={backLabel}
                 onOpenUpload={() => setIsUploadOpen(true)}
                 onOpenEdit={(doc) => setEditingDoc(doc)}
               />
             )}
             {currentTab === 'activity' && (
-              <ActivityView />
+              <ActivityView
+                onBack={handleGoBack}
+                backLabel={backLabel}
+              />
             )}
-          </>
+          </div>
         ) : (
           /* Unauthenticated Landing Hero */
           <div style={{ padding: '3rem 0', maxWidth: '900px', margin: '0 auto', textAlign: 'center' }}>

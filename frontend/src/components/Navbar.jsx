@@ -46,15 +46,23 @@ export const Navbar = ({ currentTab, setCurrentTab, onOpenUpload, onOpenAuth }) 
               alignItems: 'center',
               gap: '0.35rem',
               fontSize: '0.75rem',
-              color: apiHealthy ? '#34d399' : '#f87171',
+              color: apiHealthy === true ? '#34d399' : apiHealthy === false ? '#f87171' : '#94a3b8',
               padding: '0.2rem 0.6rem',
               borderRadius: '9999px',
-              background: apiHealthy ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)',
-              border: `1px solid ${apiHealthy ? 'rgba(16, 185, 129, 0.25)' : 'rgba(239, 68, 68, 0.25)'}`
+              background: apiHealthy === true
+                ? 'rgba(16, 185, 129, 0.1)'
+                : apiHealthy === false
+                  ? 'rgba(239, 68, 68, 0.1)'
+                  : 'rgba(148, 163, 184, 0.1)',
+              border: `1px solid ${apiHealthy === true
+                ? 'rgba(16, 185, 129, 0.25)'
+                : apiHealthy === false
+                  ? 'rgba(239, 68, 68, 0.25)'
+                  : 'rgba(148, 163, 184, 0.25)'}`
             }}
           >
-            {apiHealthy ? <CheckCircle size={12} /> : <AlertCircle size={12} />}
-            <span>{apiHealthy ? 'API Online' : 'API Connecting...'}</span>
+            {apiHealthy === true ? <CheckCircle size={12} /> : <AlertCircle size={12} />}
+            <span>{apiHealthy === true ? 'API Online' : apiHealthy === false ? 'API Offline' : 'Checking...'}</span>
           </div>
         </div>
 

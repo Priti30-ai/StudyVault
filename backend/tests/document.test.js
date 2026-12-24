@@ -175,6 +175,56 @@ describe('Document CRUD and AWS S3 File Storage Suite', () => {
       assert.ok(res.body.message.includes('File type not supported'));
     });
 
+    test('accepts valid PDF sent with generic application/octet-stream MIME and normalizes it', async () => {
+      const res = await request(app)
+        .post('/api/documents')
+        .set('Authorization', `Bearer ${userAToken}`)
+        .attach('file', Buffer.from('%PDF-1.4 sample'), {
+          filename: 'Windows_Notes.pdf',
+          contentType: 'application/octet-stream'
+        })
+        .field('subject', 'Cloud Computing')
+        .field('semester', 'Sem 5')
+        .field('category', 'Notes');
+
+      assert.equal(res.status, 201);
+      assert.equal(res.body.success, true);
+      assert.equal(res.body.data.document.mimeType, 'application/pdf');
+    });
+
+    test('accepts TXT file sent with charset parameter in Content-Type', async () => {
+      const res = await request(app)
+        .post('/api/documents')
+        .set('Authorization', `Bearer ${userAToken}`)
+        .attach('file', Buffer.from('hello study notes'), {
+          filename: 'Summary.txt',
+          contentType: 'text/plain; charset=utf-8'
+        })
+        .field('subject', 'Operating Systems')
+        .field('semester', 'Sem 4')
+        .field('category', 'Notes');
+
+      assert.equal(res.status, 201);
+      assert.equal(res.body.success, true);
+      assert.equal(res.body.data.document.mimeType, 'text/plain');
+    });
+
+    test('rejects disguised executable MIME even with .pdf extension', async () => {
+      const res = await request(app)
+        .post('/api/documents')
+        .set('Authorization', `Bearer ${userAToken}`)
+        .attach('file', Buffer.from('MZ-fake-binary'), {
+          filename: 'innocent.pdf',
+          contentType: 'application/x-msdownload'
+        })
+        .field('subject', 'Security')
+        .field('semester', 'Sem 5')
+        .field('category', 'Other');
+
+      assert.equal(res.status, 400);
+      assert.equal(res.body.success, false);
+    });
+
     test('fails with 400 when file exceeds the 10 MB limit', async () => {
       const oversizedBuffer = Buffer.alloc(11 * 1024 * 1024); // 11 MB
 
