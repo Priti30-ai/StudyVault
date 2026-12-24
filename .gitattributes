@@ -1,0 +1,17 @@
+# Normalize line endings: LF in the repository and in the working tree.
+# This also prevents Windows Git (core.autocrlf=true) from showing CRLF warnings
+# or checking out shell scripts with CRLF endings.
+* text=auto eol=lf
+
+# Binary assets should never be line-ending converted
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
+
+# Shell scripts must keep LF endings so they run on Linux / EC2
+*.sh text eol=lf
