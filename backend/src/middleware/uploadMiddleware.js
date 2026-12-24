@@ -7,6 +7,7 @@ export const ALLOWED_EXTENSIONS = [
   '.docx',
   '.ppt',
   '.pptx',
+  '.txt',
   '.jpg',
   '.jpeg',
   '.png'
@@ -18,6 +19,7 @@ export const ALLOWED_MIME_TYPES = [
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/vnd.ms-powerpoint',
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'text/plain',
   'image/jpeg',
   'image/png'
 ];
@@ -37,7 +39,7 @@ const fileFilter = (req, file, cb) => {
   const mime = file.mimetype.toLowerCase();
 
   if (!ALLOWED_EXTENSIONS.includes(ext) || !ALLOWED_MIME_TYPES.includes(mime)) {
-    const error = new Error('File type not supported. Allowed types: PDF, DOC, DOCX, PPT, PPTX, JPG, JPEG, PNG');
+    const error = new Error('File type not supported. Allowed types: PDF, DOC, DOCX, PPT, PPTX, TXT, JPG, JPEG, PNG');
     error.statusCode = 400;
     return cb(error, false);
   }

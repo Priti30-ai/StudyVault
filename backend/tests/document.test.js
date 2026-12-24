@@ -122,6 +122,29 @@ describe('Document CRUD and AWS S3 File Storage Suite', () => {
       assert.ok(mockS3Storage.has(s3Key));
     });
 
+    test('authenticated user can upload a plain text file', async () => {
+      const noteBuffer = Buffer.from('Operating Systems quick revision notes');
+
+      const res = await request(app)
+        .post('/api/documents')
+        .set('Authorization', `Bearer ${userAToken}`)
+        .attach('file', noteBuffer, {
+          filename: 'OS_Quick_Notes.txt',
+          contentType: 'text/plain'
+        })
+        .field('subject', 'Operating Systems')
+        .field('semester', '5')
+        .field('category', 'Notes');
+
+      assert.equal(res.status, 201);
+      assert.equal(res.body.success, true);
+      assert.equal(res.body.data.document.fileType, 'txt');
+      assert.equal(res.body.data.document.mimeType, 'text/plain');
+      assert.equal(res.body.data.document.originalFileName, 'OS_Quick_Notes.txt');
+      assert.ok(res.body.data.document.s3Key.endsWith('.txt'));
+      assert.ok(mockS3Storage.has(res.body.data.document.s3Key));
+    });
+
     test('fails with 400 when file is missing in multipart upload', async () => {
       const res = await request(app)
         .post('/api/documents')

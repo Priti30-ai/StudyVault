@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import api from '../api/client.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { formatBytes, formatDate, getCategoryBadgeClass } from '../utils/formatters.js';
@@ -31,13 +31,15 @@ const CATEGORIES = [
 
 const SEMESTERS = ['All Semesters', 'Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6', 'Sem 7', 'Sem 8'];
 
-export const DocumentsView = ({ onOpenUpload, onOpenEdit }) => {
+export const DocumentsView = ({ onOpenUpload, onOpenEdit, refreshKey = 0 }) => {
   const { showToast } = useToast();
 
   const [documents, setDocuments] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 12, total: 0, totalPages: 1 });
   const [loading, setLoading] = useState(true);
   const [downloadingId, setDownloadingId] = useState(null);
+  const currentPageRef = useRef(1);
+  const lastRefreshKeyRef = useRef(refreshKey);
 
   // Filters
   const [searchTerm, setSearchTerm] = useState('');
@@ -49,6 +51,7 @@ export const DocumentsView = ({ onOpenUpload, onOpenEdit }) => {
   const fetchDocuments = useCallback(async (page = 1) => {
     try {
       setLoading(true);
+      currentPageRef.current = page;
       const params = {
         page,
         limit: 12
@@ -78,6 +81,13 @@ export const DocumentsView = ({ onOpenUpload, onOpenEdit }) => {
     return () => clearTimeout(timer);
   }, [fetchDocuments]);
 
+  // Refetch when an upload or metadata edit happens while this view is mounted
+  useEffect(() => {
+    if (lastRefreshKeyRef.current === refreshKey) return;
+    lastRefreshKeyRef.current = refreshKey;
+    fetchDocuments(currentPageRef.current);
+  }, [refreshKey]);
+
   const handleDownload = async (docId, fileName) => {
     try {
       setDownloadingId(docId);
@@ -100,12 +110,19 @@ export const DocumentsView = ({ onOpenUpload, onOpenEdit }) => {
     }
   };
 
+  const reloadAfterMutation = () => {
+    const targetPage = documents.length <= 1 && pagination.page > 1
+      ? pagination.page - 1
+      : pagination.page;
+    fetchDocuments(targetPage);
+  };
+
   const handleToggleFavorite = async (docId) => {
     try {
       const res = await api.documents.toggleFavorite(docId);
       if (res.success) {
         showToast(res.message, 'success');
-        fetchDocuments(pagination.page);
+        reloadAfterMutation();
       }
     } catch (err) {
       showToast(err.message || 'Failed to toggle favorite', 'error');
@@ -120,7 +137,7 @@ export const DocumentsView = ({ onOpenUpload, onOpenEdit }) => {
       const res = await api.documents.delete(docId);
       if (res.success) {
         showToast('Document deleted successfully', 'success');
-        fetchDocuments(pagination.page);
+        reloadAfterMutation();
       }
     } catch (err) {
       showToast(err.message || 'Failed to delete document', 'error');

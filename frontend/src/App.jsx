@@ -26,6 +26,9 @@ const MainContent = () => {
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [editingDoc, setEditingDoc] = useState(null);
+  const [docsRefreshKey, setDocsRefreshKey] = useState(0);
+
+  const refreshDocuments = () => setDocsRefreshKey((key) => key + 1);
 
   if (isLoading) {
     return (
@@ -70,6 +73,7 @@ const MainContent = () => {
             )}
             {currentTab === 'documents' && (
               <DocumentsView
+                refreshKey={docsRefreshKey}
                 onOpenUpload={() => setIsUploadOpen(true)}
                 onOpenEdit={(doc) => setEditingDoc(doc)}
               />
@@ -215,7 +219,8 @@ const MainContent = () => {
         isOpen={isUploadOpen}
         onClose={() => setIsUploadOpen(false)}
         onUploaded={() => {
-          // Switch to documents tab or trigger refetch
+          // Refresh the list if the documents tab is already open, then switch to it
+          refreshDocuments();
           setCurrentTab('documents');
         }}
       />
@@ -225,6 +230,7 @@ const MainContent = () => {
         document={editingDoc}
         onClose={() => setEditingDoc(null)}
         onUpdated={() => {
+          refreshDocuments();
           setEditingDoc(null);
         }}
       />
